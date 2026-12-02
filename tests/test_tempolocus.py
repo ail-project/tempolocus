@@ -5,7 +5,7 @@ import pytest
 
 from tempolocus import detect
 from tempolocus.cli import main
-from tempolocus.core import DetectionError, _candidate_holidays
+from tempolocus.core import DetectionError, _candidate_holidays, _shift_weekly_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,6 +39,31 @@ def test_weekly_sample_produces_probable_country_candidates():
     top_offsets = {item["id"] for item in result["results"]}
     for country in result["probable_countries"]:
         assert set(country["matched_timezone_offsets"]) <= top_offsets
+
+
+def test_weekly_fractional_timezone_flows_through_analysis_and_country_match():
+    result = detect(load_sample("weekfull-chan1.json"), top=1)
+
+    candidate, = result["results"]
+    assert candidate["id"] == "UTC+04:30"
+    assert candidate["timezone_candidates"] == ["Asia/Kabul"]
+    assert candidate["evidence"]["local_quiet_window"] == "23:30-05:30"
+    assert result["analysis"]["timezone_offset"] == "UTC+04:30"
+    country, = result["probable_countries"]
+    assert country["id"] == "AF"
+    assert country["matched_timezone_offsets"] == ["UTC+04:30"]
+
+
+@pytest.mark.parametrize(
+    ("row", "offset", "expected"),
+    [
+        ((6, 18, 12), 5.75, [(6, 23, 3), (0, 0, 9)]),
+        ((0, 3, 12), -3.5, [(6, 23, 6), (0, 0, 6)]),
+        ((0, 0, 12), -1, [(6, 23, 12)]),
+    ],
+)
+def test_weekly_offsets_preserve_counts_across_day_and_week_boundaries(row, offset, expected):
+    assert _shift_weekly_rows([row], offset) == expected
 
 
 def test_yearly_sample_produces_region_candidates():

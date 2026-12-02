@@ -30,26 +30,30 @@ class Holiday:
     name: str
 
 
-OFFSET_LABELS: dict[int, tuple[str, list[str]]] = {
+# Representative modern offsets, including fractional offsets from IANA tzdb.
+OFFSET_LABELS: dict[float, tuple[str, list[str]]] = {
     -12: ("UTC-12 Baker/Howland Islands", ["Etc/GMT+12"]),
     -11: ("UTC-11 American Samoa / Niue", ["Pacific/Pago_Pago", "Pacific/Niue"]),
     -10: ("UTC-10 Hawaii / Tahiti", ["Pacific/Honolulu", "Pacific/Tahiti"]),
+    -9.5: ("UTC-09:30 Marquesas Islands", ["Pacific/Marquesas"]),
     -9: ("UTC-09 Alaska", ["America/Anchorage"]),
     -8: ("UTC-08 Pacific North America", ["America/Los_Angeles", "America/Vancouver"]),
     -7: ("UTC-07 Mountain North America", ["America/Denver", "America/Phoenix"]),
     -6: ("UTC-06 Central North America", ["America/Chicago", "America/Mexico_City"]),
     -5: (
         "UTC-05 Eastern North America / Andean",
-        ["America/New_York", "America/Toronto", "America/Bogota"],
+        ["America/New_York", "America/Toronto", "America/Bogota", "America/Jamaica"],
     ),
     -4: (
         "UTC-04 Atlantic / western South America",
         ["America/Halifax", "America/Santiago", "America/Caracas"],
     ),
+    -3.5: ("UTC-03:30 Newfoundland standard time", ["America/St_Johns"]),
     -3: (
         "UTC-03 Argentina / eastern Brazil",
         ["America/Argentina/Buenos_Aires", "America/Sao_Paulo"],
     ),
+    -2.5: ("UTC-02:30 Newfoundland daylight time", ["America/St_Johns"]),
     -2: ("UTC-02 Mid-Atlantic", ["Atlantic/South_Georgia"]),
     -1: ("UTC-01 Azores / Cape Verde", ["Atlantic/Azores", "Atlantic/Cape_Verde"]),
     0: (
@@ -58,46 +62,62 @@ OFFSET_LABELS: dict[int, tuple[str, list[str]]] = {
     ),
     1: (
         "UTC+01 Central Europe / West Africa",
-        ["Europe/Paris", "Europe/Berlin", "Africa/Lagos"],
+        ["Europe/Paris", "Europe/Berlin", "Africa/Lagos", "Europe/Malta"],
     ),
     2: (
         "UTC+02 Eastern Europe / southern Africa",
-        ["Europe/Athens", "Europe/Helsinki", "Africa/Johannesburg"],
+        ["Europe/Athens", "Europe/Helsinki", "Africa/Johannesburg", "Africa/Windhoek", "Asia/Nicosia"],
     ),
     3: (
         "UTC+03 East Africa / Arabia / Moscow",
-        ["Europe/Moscow", "Asia/Riyadh", "Africa/Nairobi"],
+        ["Europe/Moscow", "Asia/Riyadh", "Africa/Nairobi", "Europe/Istanbul"],
     ),
+    3.5: ("UTC+03:30 Iran", ["Asia/Tehran"]),
     4: ("UTC+04 Gulf / Caucasus", ["Asia/Dubai", "Asia/Baku", "Indian/Mauritius"]),
-    5: ("UTC+05 Pakistan / western Central Asia", ["Asia/Karachi", "Asia/Tashkent"]),
-    6: ("UTC+06 Bangladesh / central Asia", ["Asia/Dhaka", "Asia/Almaty"]),
+    4.5: ("UTC+04:30 Afghanistan", ["Asia/Kabul"]),
+    5: (
+        "UTC+05 Pakistan / Central Asia",
+        ["Asia/Karachi", "Asia/Tashkent", "Asia/Almaty"],
+    ),
+    5.5: ("UTC+05:30 India / Sri Lanka", ["Asia/Kolkata", "Asia/Colombo"]),
+    5.75: ("UTC+05:45 Nepal", ["Asia/Kathmandu"]),
+    6: ("UTC+06 Bangladesh / Bhutan", ["Asia/Dhaka", "Asia/Thimphu"]),
+    6.5: ("UTC+06:30 Myanmar", ["Asia/Yangon"]),
     7: (
         "UTC+07 mainland Southeast Asia",
         ["Asia/Bangkok", "Asia/Jakarta", "Asia/Ho_Chi_Minh"],
     ),
     8: (
         "UTC+08 China / Singapore / Western Australia",
-        ["Asia/Shanghai", "Asia/Singapore", "Australia/Perth"],
+        ["Asia/Shanghai", "Asia/Singapore", "Australia/Perth", "Asia/Taipei"],
     ),
+    8.75: ("UTC+08:45 Eucla", ["Australia/Eucla"]),
     9: ("UTC+09 Japan / Korea", ["Asia/Tokyo", "Asia/Seoul"]),
+    9.5: ("UTC+09:30 central Australia", ["Australia/Adelaide", "Australia/Darwin"]),
     10: (
         "UTC+10 eastern Australia / western Pacific",
-        ["Australia/Sydney", "Pacific/Guam"],
+        ["Australia/Sydney", "Pacific/Guam", "Pacific/Port_Moresby"],
     ),
-    11: ("UTC+11 western Pacific", ["Pacific/Noumea", "Asia/Magadan"]),
+    10.5: (
+        "UTC+10:30 Lord Howe / Adelaide daylight time",
+        ["Australia/Lord_Howe", "Australia/Adelaide"],
+    ),
+    11: ("UTC+11 western Pacific", ["Pacific/Noumea", "Asia/Magadan", "Pacific/Bougainville"]),
     12: ("UTC+12 New Zealand / Fiji", ["Pacific/Auckland", "Pacific/Fiji"]),
+    12.75: ("UTC+12:45 Chatham Islands standard time", ["Pacific/Chatham"]),
     13: ("UTC+13 Samoa / Tonga", ["Pacific/Apia", "Pacific/Tongatapu"]),
+    13.75: ("UTC+13:45 Chatham Islands daylight time", ["Pacific/Chatham"]),
     14: ("UTC+14 Line Islands", ["Pacific/Kiritimati"]),
 }
 
 
-COUNTRY_TIMEZONE_OFFSETS: dict[str, tuple[str, set[int]]] = {
+COUNTRY_TIMEZONE_OFFSETS: dict[str, tuple[str, set[float]]] = {
     "US": ("United States", {-10, -9, -8, -7, -6, -5}),
-    "CA": ("Canada", {-8, -7, -6, -5, -4}),
+    "CA": ("Canada", {-8, -7, -6, -5, -4, -3.5, -2.5}),
     "MX": ("Mexico", {-8, -7, -6}),
     "AR": ("Argentina", {-3}),
     "BR": ("Brazil", {-5, -4, -3, -2}),
-    "CL": ("Chile", {-6, -4}),
+    "CL": ("Chile", {-6, -4, -3}),
     "CO": ("Colombia", {-5}),
     "EC": ("Ecuador", {-6, -5}),
     "PE": ("Peru", {-5}),
@@ -136,12 +156,16 @@ COUNTRY_TIMEZONE_OFFSETS: dict[str, tuple[str, set[int]]] = {
     "PA": ("Panama", {-5}),
     "CU": ("Cuba", {-5}),
     "DO": ("Dominican Republic", {-4}),
+    "JM": ("Jamaica", {-5}),
+    "CY": ("Cyprus", {2}),
+    "MT": ("Malta", {1}),
+    "TR": ("Türkiye", {3}),
     "PT": ("Portugal", {-1, 0}),
     "ES": ("Spain", {0, 1}),
-    "FR": ("France", {-10, -4, -3, 1, 3, 4, 11, 12}),
+    "FR": ("France", {-10, -9.5, -4, -3, 1, 3, 4, 11, 12}),
     "GB": ("United Kingdom", {-8, -4, -3, -2, 0, 6}),
     "RU": ("Russia", {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}),
-    "KZ": ("Kazakhstan", {5, 6}),
+    "KZ": ("Kazakhstan", {5}),
     "MN": ("Mongolia", {7, 8}),
     "ID": ("Indonesia", {7, 8, 9}),
     "JP": ("Japan", {9}),
@@ -153,15 +177,26 @@ COUNTRY_TIMEZONE_OFFSETS: dict[str, tuple[str, set[int]]] = {
     "SG": ("Singapore", {8}),
     "MY": ("Malaysia", {8}),
     "PH": ("Philippines", {8}),
-    "IN": ("India", {5}),
-    "AU": ("Australia", {8, 9, 10}),
+    "AF": ("Afghanistan", {4.5}),
+    "BD": ("Bangladesh", {6}),
+    "BT": ("Bhutan", {6}),
+    "IN": ("India", {5.5}),
+    "LK": ("Sri Lanka", {5.5}),
+    "MM": ("Myanmar", {6.5}),
+    "NP": ("Nepal", {5.75}),
+    "PK": ("Pakistan", {5}),
+    "TL": ("Timor-Leste", {9}),
+    "TW": ("Taiwan", {8}),
+    "AU": ("Australia", {8, 8.75, 9.5, 10, 10.5}),
     "FM": ("Micronesia", {10, 11}),
     "KI": ("Kiribati", {12, 13, 14}),
-    "NZ": ("New Zealand", {-10, 12, 13}),
+    "NZ": ("New Zealand", {-10, 12, 12.75, 13, 13.75}),
+    "PG": ("Papua New Guinea", {10, 11}),
     "AE": ("United Arab Emirates", {4}),
     "SA": ("Saudi Arabia", {3}),
     "EG": ("Egypt", {2, 3}),
     "IL": ("Israel", {2, 3}),
+    "IR": ("Iran", {3.5}),
     "QA": ("Qatar", {3}),
     "KW": ("Kuwait", {3}),
     "BH": ("Bahrain", {3}),
@@ -177,6 +212,8 @@ COUNTRY_TIMEZONE_OFFSETS: dict[str, tuple[str, set[int]]] = {
     "SN": ("Senegal", {0}),
     "KE": ("Kenya", {3}),
     "ET": ("Ethiopia", {3}),
+    "NA": ("Namibia", {2}),
+    "TZ": ("Tanzania", {3}),
     "ZA": ("South Africa", {2}),
 }
 
@@ -302,10 +339,15 @@ def infer_weekly(data: Any, top: int = 5) -> dict[str, Any]:
     contrast = max(0.0, min(1.0, 1.0 - quiet_ratio))
 
     candidates = []
-    for offset in range(-12, 15):
+    for offset, (label, zones) in OFFSET_LABELS.items():
+        whole_hours = math.floor(offset)
+        fraction = offset - whole_hours
         profile = (
             sum(
-                count * LOCAL_ACTIVITY_PROFILE[(hour + offset) % 24]
+                count * (
+                    (1 - fraction) * LOCAL_ACTIVITY_PROFILE[(hour + whole_hours) % 24]
+                    + fraction * LOCAL_ACTIVITY_PROFILE[(hour + whole_hours + 1) % 24]
+                )
                 for hour, count in enumerate(hourly)
             )
             / total
@@ -315,7 +357,6 @@ def infer_weekly(data: Any, top: int = 5) -> dict[str, Any]:
         sleep_score = math.exp(-((sleep_distance / 3.8) ** 2))
         raw_score = (0.63 * profile) + (0.37 * sleep_score)
         raw_score *= 0.72 + (0.28 * contrast)
-        label, zones = OFFSET_LABELS[offset]
         candidates.append(
             {
                 "kind": "timezone",
@@ -356,6 +397,7 @@ def infer_weekly(data: Any, top: int = 5) -> dict[str, Any]:
         "analysis": activity_analysis,
         "assumptions": [
             "Hourly buckets are interpreted as UTC; timezone candidates are offsets that make the activity look locally human.",
+            "For fractional offsets, activity is distributed proportionally across the overlapping local hour buckets.",
             "Weekly data cannot distinguish all IANA zones sharing the same offset, and daylight saving time is not inferable without dates.",
         ],
         "signals": {
@@ -814,27 +856,33 @@ def _lowest_window(values: list[float], window: int) -> tuple[int, float]:
 
 
 def _shift_weekly_rows(
-    rows: list[tuple[int, int, float]], offset: int
+    rows: list[tuple[int, int, float]], offset: float
 ) -> list[tuple[int, int, float]]:
     shifted = []
+    whole_hours = math.floor(offset)
+    fraction = offset - whole_hours
     for day, hour, count in rows:
-        shifted_hour_total = hour + offset
-        shifted_day = (day + math.floor(shifted_hour_total / 24)) % 7
-        shifted_hour = shifted_hour_total % 24
-        shifted.append((shifted_day, shifted_hour, count))
+        local_hour = day * 24 + hour + whole_hours
+        shifted_day, shifted_hour = divmod(local_hour % (7 * 24), 24)
+        shifted.append((shifted_day, shifted_hour, count * (1 - fraction)))
+        if fraction:
+            next_day, next_hour = divmod((local_hour + 1) % (7 * 24), 24)
+            shifted.append((next_day, next_hour, count * fraction))
     return shifted
 
 
-def _parse_offset(offset_id: str) -> int:
-    if not offset_id.startswith("UTC") or not offset_id.endswith(":00"):
+def _parse_offset(offset_id: str) -> float:
+    if not offset_id.startswith(("UTC+", "UTC-")):
         raise DetectionError(f"invalid timezone offset id: {offset_id}")
-    return int(offset_id[3:-3])
+    sign = -1 if offset_id[3] == "-" else 1
+    hours, minutes = offset_id[4:].split(":")
+    return sign * (int(hours) + int(minutes) / 60)
 
 
 def _probable_countries_from_timezones(
     timezone_candidates: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Rank countries whose multiple timezones appear in the top weekly offsets."""
+    """Rank countries by how many of their reference offsets match and how well."""
     if not timezone_candidates:
         return []
 
@@ -879,15 +927,16 @@ def _probable_countries_from_timezones(
     return country_candidates[: min(5, len(country_candidates))]
 
 
-def _format_offset(offset: int) -> str:
+def _format_offset(offset: float) -> str:
     sign = "+" if offset >= 0 else "-"
-    return f"UTC{sign}{abs(offset):02d}:00"
+    hours, minutes = divmod(round(abs(offset) * 60), 60)
+    return f"UTC{sign}{hours:02d}:{minutes:02d}"
 
 
 def _format_hour_window(start: int | float, width: int) -> str:
-    start_int = int(start) % 24
-    end_int = (start_int + width) % 24
-    return f"{start_int:02d}:00-{end_int:02d}:00"
+    start_hour, minute = divmod(round(start * 60) % (24 * 60), 60)
+    end_hour = (start_hour + width) % 24
+    return f"{start_hour:02d}:{minute:02d}-{end_hour:02d}:{minute:02d}"
 
 
 def _circular_distance(a: float, b: float, modulo: int) -> float:
@@ -979,6 +1028,8 @@ def _candidate_holidays(
         "HU": ("HU", "Hungary", _hungary_holidays(year, easter)),
         "RO": ("RO", "Romania", _romania_holidays(year, orthodox_easter)),
         "GR": ("GR", "Greece", _greece_holidays(year, orthodox_easter)),
+        "CY": ("CY", "Cyprus", _cyprus_holidays(year, orthodox_easter)),
+        "MT": ("MT", "Malta", _malta_holidays(year, easter)),
         "BG": ("BG", "Bulgaria", _bulgaria_holidays(year, orthodox_easter)),
         "RS": ("RS", "Serbia", _serbia_holidays(year, orthodox_easter)),
         "UA": ("UA", "Ukraine", _ukraine_holidays(year, orthodox_easter)),
@@ -1017,6 +1068,7 @@ def _candidate_holidays(
         "PA": ("PA", "Panama", _panama_holidays(year, easter)),
         "CU": ("CU", "Cuba", _cuba_holidays(year, easter)),
         "DO": ("DO", "Dominican Republic", _dominican_republic_holidays(year, easter)),
+        "JM": ("JM", "Jamaica", _jamaica_holidays(year, easter)),
         "AU": ("AU", "Australia", _australia_holidays(year, easter)),
         "NZ": ("NZ", "New Zealand", _new_zealand_holidays(year, easter)),
         "AE": ("AE", "United Arab Emirates", _uae_holidays(year)),
@@ -1031,6 +1083,7 @@ def _candidate_holidays(
         "BH": ("BH", "Bahrain", _bahrain_holidays(year)),
         "OM": ("OM", "Oman", _oman_holidays(year)),
         "JO": ("JO", "Jordan", _jordan_holidays(year)),
+        "TR": ("TR", "Türkiye", _turkiye_holidays(year)),
         "LB": ("LB", "Lebanon", _lebanon_holidays(year, easter)),
         "MA": ("MA", "Morocco", _morocco_holidays(year)),
         "TN": ("TN", "Tunisia", _tunisia_holidays(year)),
@@ -1041,6 +1094,7 @@ def _candidate_holidays(
         "SN": ("SN", "Senegal", _senegal_holidays(year, easter)),
         "KE": ("KE", "Kenya", _kenya_holidays(year, easter)),
         "ET": ("ET", "Ethiopia", _ethiopia_holidays(year)),
+        "NA": ("NA", "Namibia", _namibia_holidays(year, easter)),
         "ZA": ("ZA", "South Africa", _south_africa_holidays(year, easter)),
     }
     for code, label, references in fixed_date_references(year):
@@ -1588,6 +1642,44 @@ def _greece_holidays(year: int, easter: date) -> list[Holiday]:
         _fixed(year, 10, 28, "Ochi Day"),
         _fixed(year, 12, 25, "Christmas Day"),
         _fixed(year, 12, 26, "Synaxis of the Mother of God"),
+    ]
+
+
+def _cyprus_holidays(year: int, orthodox_easter: date) -> list[Holiday]:
+    return [
+        _fixed(year, 1, 1, "New Year's Day"),
+        _fixed(year, 1, 6, "Epiphany"),
+        _relative(orthodox_easter, -48, "Green Monday"),
+        _fixed(year, 3, 25, "Greek Independence Day"),
+        _fixed(year, 4, 1, "National Day"),
+        _relative(orthodox_easter, -2, "Orthodox Good Friday"),
+        _relative(orthodox_easter, 1, "Orthodox Easter Monday"),
+        _fixed(year, 5, 1, "Labour Day"),
+        _relative(orthodox_easter, 50, "Orthodox Pentecost Monday"),
+        _fixed(year, 8, 15, "Dormition of the Theotokos"),
+        _fixed(year, 10, 1, "Independence Day"),
+        _fixed(year, 10, 28, "Ochi Day"),
+        _fixed(year, 12, 25, "Christmas Day"),
+        _fixed(year, 12, 26, "Boxing Day"),
+    ]
+
+
+def _malta_holidays(year: int, easter: date) -> list[Holiday]:
+    return [
+        _fixed(year, 1, 1, "New Year's Day"),
+        _fixed(year, 2, 10, "Feast of Saint Paul's Shipwreck"),
+        _fixed(year, 3, 19, "Feast of Saint Joseph"),
+        _fixed(year, 3, 31, "Freedom Day"),
+        _relative(easter, -2, "Good Friday"),
+        _fixed(year, 5, 1, "Workers' Day"),
+        _fixed(year, 6, 7, "Sette Giugno"),
+        _fixed(year, 6, 29, "Feast of Saints Peter and Paul"),
+        _fixed(year, 8, 15, "Assumption Day"),
+        _fixed(year, 9, 8, "Victory Day"),
+        _fixed(year, 9, 21, "Independence Day"),
+        _fixed(year, 12, 8, "Immaculate Conception"),
+        _fixed(year, 12, 13, "Republic Day"),
+        _fixed(year, 12, 25, "Christmas Day"),
     ]
 
 
@@ -2326,6 +2418,31 @@ def _dominican_republic_holidays(year: int, easter: date) -> list[Holiday]:
     ]
 
 
+def _jamaica_holidays(year: int, easter: date) -> list[Holiday]:
+    labour_day = _fixed(year, 5, 23, "Labour Day")
+    christmas = _fixed(year, 12, 25, "Christmas Day")
+    boxing_day = _fixed(year, 12, 26, "Boxing Day")
+    holidays = [
+        _fixed(year, 1, 1, "New Year's Day"),
+        _relative(easter, -46, "Ash Wednesday"),
+        _relative(easter, -2, "Good Friday"),
+        _relative(easter, 0, "Easter Sunday"),
+        _relative(easter, 1, "Easter Monday"),
+        labour_day,
+        *_sunday_observed_monday(_fixed(year, 8, 1, "Emancipation Day")),
+        *_sunday_observed_monday(_fixed(year, 8, 6, "Independence Day")),
+        _nth_weekday(year, 10, 0, 3, "National Heroes' Day"),
+        *_sunday_observed_monday(christmas),
+    ]
+    if labour_day.day.weekday() >= 5:
+        holidays.append(_monday_on_or_after(labour_day.day, "Labour Day observed"))
+    if christmas.day.weekday() == 6:
+        holidays.append(_relative(boxing_day.day, 1, "Boxing Day observed"))
+    else:
+        holidays.extend(_sunday_observed_monday(boxing_day))
+    return holidays
+
+
 def _australia_holidays(year: int, easter: date) -> list[Holiday]:
     return [
         _fixed(year, 1, 1, "New Year's Day"),
@@ -2753,6 +2870,32 @@ def _ethiopia_holidays(year: int) -> list[Holiday]:
     )
 
 
+def _namibia_holidays(year: int, easter: date) -> list[Holiday]:
+    holidays = [
+        _fixed(year, 1, 1, "New Year's Day"),
+        _fixed(year, 3, 21, "Independence Day"),
+        _relative(easter, -2, "Good Friday"),
+        _relative(easter, 1, "Easter Monday"),
+        _fixed(year, 5, 1, "Workers' Day"),
+        _fixed(year, 5, 4, "Cassinga Day"),
+        _relative(easter, 39, "Ascension Day"),
+        _fixed(year, 5, 25, "Africa Day"),
+        _fixed(year, 8, 26, "Heroes Day"),
+        _fixed(year, 12, 10, "Human Rights Day"),
+        _fixed(year, 12, 25, "Christmas Day"),
+        _fixed(year, 12, 26, "Family Day"),
+    ]
+    if year >= 2025:
+        holidays.append(_fixed(year, 5, 28, "Genocide Remembrance Day"))
+    public_days = {holiday.day for holiday in holidays}
+    observed = [
+        _relative(holiday.day, 1, f"{holiday.name} observed")
+        for holiday in holidays
+        if holiday.day.weekday() == 6 and holiday.day + timedelta(days=1) not in public_days
+    ]
+    return holidays + observed
+
+
 def _south_africa_holidays(year: int, easter: date) -> list[Holiday]:
     return _merge_holidays(
         _african_fixed_with_sunday_observance(
@@ -2918,6 +3061,25 @@ def _jordan_holidays(year: int) -> list[Holiday]:
             _fixed(year, 12, 25, "Christmas Day"),
         ],
         _arab_islamic_holiday_set(year),
+    )
+
+
+def _turkiye_holidays(year: int) -> list[Holiday]:
+    holidays = [
+        _fixed(year, 1, 1, "New Year's Day"),
+        _fixed(year, 4, 23, "National Sovereignty and Children's Day"),
+        _fixed(year, 5, 19, "Youth and Sports Day"),
+        _fixed(year, 8, 30, "Victory Day"),
+        _fixed(year, 10, 29, "Republic Day"),
+    ]
+    if year >= 2009:
+        holidays.append(_fixed(year, 5, 1, "Labour and Solidarity Day"))
+    if year >= 2017:
+        holidays.append(_fixed(year, 7, 15, "Democracy and National Unity Day"))
+    return _merge_holidays(
+        holidays,
+        _islamic_holidays_for_gregorian_year(year, 10, 1, 3, "Ramazan Bayramı (estimated)"),
+        _islamic_holidays_for_gregorian_year(year, 12, 10, 4, "Kurban Bayramı (estimated)"),
     )
 
 

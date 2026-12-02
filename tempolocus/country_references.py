@@ -37,7 +37,6 @@ TD|Chad|08-11 Independence Day;12-01 Freedom and Democracy Day
 KM|Comoros|07-06 Independence Day;11-12 Maore Day
 CG|Republic of the Congo|08-15 Independence Day;11-28 Republic Day
 CD|Democratic Republic of the Congo|01-17 Lumumba Day;06-30 Independence Day
-CY|Cyprus|04-01 National Day;10-01 Independence Day
 DJ|Djibouti|06-27 Independence Day
 DM|Dominica|11-03 Independence Day;11-04 Community Service Day
 EC|Ecuador|05-24 Battle of Pichincha;08-10 First Cry of Independence;10-09 Guayaquil Independence Day
@@ -57,7 +56,6 @@ HT|Haiti|01-01 Independence Day;05-18 Flag Day;11-18 Battle of Vertieres
 HN|Honduras|09-15 Independence Day
 ID|Indonesia|06-01 Pancasila Day;08-17 Independence Day
 IQ|Iraq|01-06 Army Day;10-03 National Day;12-10 Victory Day
-JM|Jamaica|08-01 Emancipation Day;08-06 Independence Day
 KZ|Kazakhstan|05-07 Defender of the Fatherland Day;08-30 Constitution Day;10-25 Republic Day;12-16 Independence Day
 KI|Kiribati|07-12 Independence Day
 XK|Kosovo|02-17 Independence Day;04-09 Constitution Day
@@ -71,7 +69,6 @@ MG|Madagascar|03-29 Martyrs Day;06-26 Independence Day
 MW|Malawi|03-03 Martyrs Day;07-06 Independence Day
 MV|Maldives|07-26 Independence Day;11-11 Republic Day
 ML|Mali|01-20 Army Day;09-22 Independence Day
-MT|Malta|03-31 Freedom Day;06-07 Sette Giugno;09-08 Victory Day;09-21 Independence Day;12-13 Republic Day
 MH|Marshall Islands|05-01 Constitution Day;11-17 President's Day
 MR|Mauritania|11-28 Independence Day
 MU|Mauritius|02-01 Abolition of Slavery;03-12 Independence and Republic Day;11-02 Arrival of Indentured Labourers
@@ -82,7 +79,6 @@ MN|Mongolia|07-11 Naadam;07-12 Naadam;07-13 Naadam;11-26 Republic Day
 ME|Montenegro|05-21 Independence Day;05-22 Independence Day;07-13 Statehood Day;07-14 Statehood Day
 MZ|Mozambique|02-03 Heroes Day;06-25 Independence Day;09-25 Armed Forces Day;10-04 Peace and Reconciliation Day
 MM|Myanmar|01-04 Independence Day;02-12 Union Day;03-27 Armed Forces Day
-NA|Namibia|03-21 Independence Day;05-04 Cassinga Day;08-26 Heroes Day
 NR|Nauru|01-31 Independence Day;10-26 Angam Day
 NP|Nepal|09-20 Constitution Day
 NI|Nicaragua|09-14 Battle of San Jacinto;09-15 Independence Day
@@ -116,7 +112,6 @@ TL|Timor-Leste|05-20 Restoration of Independence;11-28 Proclamation of Independe
 TG|Togo|04-27 Independence Day
 TO|Tonga|06-04 Emancipation Day;07-04 King's Birthday;11-04 Constitution Day
 TT|Trinidad and Tobago|08-01 Emancipation Day;08-31 Independence Day;09-24 Republic Day
-TR|Türkiye|04-23 National Sovereignty and Children's Day;05-19 Youth and Sports Day;08-30 Victory Day;10-29 Republic Day
 TM|Turkmenistan|05-18 Constitution Day;09-27 Independence Day;12-12 Neutrality Day
 TV|Tuvalu|10-01 Independence Day;10-02 Independence Day
 UG|Uganda|01-26 Liberation Day;06-09 Heroes Day;10-09 Independence Day

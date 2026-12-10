@@ -57,6 +57,43 @@ class CountryCoverageTests(unittest.TestCase):
         self.assertIn('CN-PUBLIC-WORKER', candidates)
         self.assertTrue(any(h.name == 'Bastille Day' for h in candidates['FR'][2]))
 
+    def test_expanded_calendars_include_movable_holidays_in_both_profiles(self):
+        examples = {
+            'CY': ('Cyprus', date(2026, 2, 23), 'Green Monday'),
+            'JM': ('Jamaica', date(2026, 10, 19), "National Heroes' Day"),
+            'MT': ('Malta', date(2026, 4, 3), 'Good Friday'),
+            'NA': ('Namibia', date(2026, 5, 14), 'Ascension Day'),
+            'TR': ('Türkiye', date(2026, 3, 22), 'Ramazan Bayramı (estimated) day 3'),
+        }
+        for public_worker in (False, True):
+            candidates = _candidate_holidays(2026, public_worker)
+            for code, (label, day, name) in examples.items():
+                with self.subTest(code=code, public_worker=public_worker):
+                    self.assertEqual(label, candidates[code][1])
+                    self.assertIn((day, name), {(h.day, h.name) for h in candidates[code][2]})
+
+    def test_jamaican_and_namibian_observed_holidays(self):
+        candidates = _candidate_holidays(2022)
+        jamaica = {(h.day, h.name) for h in candidates['JM'][2]}
+        namibia = {(h.day, h.name) for h in candidates['NA'][2]}
+        self.assertIn((date(2022, 12, 26), 'Christmas Day observed'), jamaica)
+        self.assertIn((date(2022, 12, 27), 'Boxing Day observed'), jamaica)
+        self.assertIn((date(2022, 5, 2), "Workers' Day observed"), namibia)
+        self.assertEqual({'Family Day'}, {name for day, name in namibia if day == date(2022, 12, 26)})
+
+        candidates = _candidate_holidays(2026)
+        jamaica = {(h.day, h.name) for h in candidates['JM'][2]}
+        self.assertIn((date(2026, 5, 25), 'Labour Day observed'), jamaica)
+
+    def test_namibian_genocide_remembrance_day_starts_in_2025(self):
+        self.assertNotIn(
+            'Genocide Remembrance Day', {h.name for h in _candidate_holidays(2024)['NA'][2]}
+        )
+        self.assertIn(
+            (date(2025, 5, 28), 'Genocide Remembrance Day'),
+            {(h.day, h.name) for h in _candidate_holidays(2025)['NA'][2]},
+        )
+
     def test_new_country_is_available_in_yearly_inference(self):
         result = detect({'year': 2026, 'max': 10,
                          'nb': [['2026-01-01', 10], ['2026-12-31', 10]]}, top=1000)

@@ -40,29 +40,39 @@ or `2026-01-05 09:15:00 UTC`; numeric entries are interpreted as Unix epoch
 seconds in UTC. The output is probabilistic JSON and includes a generic `analysis.activity_type`
 classification of `work-time`, `vacation-time`, or `mixed-time`. Weekly inputs
 rank timezone offsets, representative IANA zones, and a `probable_countries`
-list that highlights countries whose multiple timezones appear in the top
-timezone-offset results. Yearly inputs rank broad regions by comparing
-activity on public-holiday calendars.
+list that matches the top offsets to country references. Countries matching
+several offsets receive a higher score. Yearly inputs rank broad regions by
+comparing activity on public-holiday calendars.
 
 Large timestamp or yearly inputs can be restricted before analysis with the
 inclusive `--start-date YYYY-MM-DD` and `--end-date YYYY-MM-DD` options. Either
 boundary may be omitted. Date filtering is unavailable for weekly buckets,
 because that input shape contains weekdays and hours but no calendar dates.
 
+### Weekly timezone references
+
+The weekly model considers whole-hour offsets and fractional offsets such as
+UTC+03:30 for Iran, UTC+05:30 for India and Sri Lanka, and UTC+05:45 for Nepal.
+It assumes activity is spread evenly within each UTC hour and allocates counts
+to the local hours in proportion to their overlap. Country offsets are
+representative modern references. They include selected seasonal offsets,
+such as those for Newfoundland and the Chatham Islands. Weekly data cannot
+determine whether daylight saving applied. [IANA Time Zone Database](https://www.iana.org/time-zones)
+
 ### Supported yearly holiday regions
 
 | Area | Supported regions |
 | --- | --- |
-| 🌍 Africa | 🇩🇿 Algeria, 🇨🇮 Côte d'Ivoire, 🇪🇬 Egypt, 🇪🇹 Ethiopia, 🇬🇭 Ghana, 🇰🇪 Kenya, 🇲🇦 Morocco, 🇳🇬 Nigeria, 🇸🇳 Senegal, 🇿🇦 South Africa, 🇹🇳 Tunisia |
+| 🌍 Africa | 🇩🇿 Algeria, 🇨🇮 Côte d'Ivoire, 🇪🇬 Egypt, 🇪🇹 Ethiopia, 🇬🇭 Ghana, 🇰🇪 Kenya, 🇲🇦 Morocco, 🇳🇦 Namibia, 🇳🇬 Nigeria, 🇸🇳 Senegal, 🇿🇦 South Africa, 🇹🇳 Tunisia |
 | 🌏 Asia-Pacific | 🇦🇺 Australia, 🇨🇳 China, 🇮🇳 India, 🇯🇵 Japan, 🇲🇾 Malaysia, 🇳🇿 New Zealand, 🇰🇵 North Korea, 🇵🇭 Philippines, 🇸🇬 Singapore, 🇰🇷 South Korea, 🇹🇭 Thailand, 🇻🇳 Vietnam |
-| 🇪🇺 Europe | 🇦🇹 Austria, 🇧🇪 Belgium, 🇧🇦 Bosnia and Herzegovina, 🇧🇬 Bulgaria, 🇭🇷 Croatia, 🇨🇿 Czechia, 🇩🇰 Denmark, 🇪🇪 Estonia, 🇫🇮 Finland, 🇫🇷 France, 🇩🇪 Germany, 🇬🇷 Greece, 🇭🇺 Hungary, 🇮🇸 Iceland, 🇮🇪 Ireland, 🇮🇹 Italy, 🇱🇻 Latvia, 🇱🇹 Lithuania, 🇱🇺 Luxembourg, 🇳🇱 Netherlands, 🇳🇴 Norway, 🇵🇱 Poland, 🇵🇹 Portugal, 🇷🇴 Romania, 🇷🇺 Russia, 🇷🇸 Serbia, 🇸🇰 Slovakia, 🇸🇮 Slovenia, 🇪🇸 Spain, 🇸🇪 Sweden, 🇨🇭 Switzerland, 🇺🇦 Ukraine, 🇬🇧 United Kingdom |
-| 🌎 North America & Caribbean | 🇨🇦 Canada, 🇨🇷 Costa Rica, 🇨🇺 Cuba, 🇩🇴 Dominican Republic, 🇬🇹 Guatemala, 🇲🇽 Mexico, 🇵🇦 Panama, 🇺🇸 United States |
-| 🕌 Middle East | 🇧🇭 Bahrain, 🇮🇷 Iran, 🇮🇱 Israel, 🇯🇴 Jordan, 🇰🇼 Kuwait, 🇱🇧 Lebanon, 🇴🇲 Oman, 🇶🇦 Qatar, 🇸🇦 Saudi Arabia, 🇦🇪 United Arab Emirates |
+| 🇪🇺 Europe | 🇦🇹 Austria, 🇧🇪 Belgium, 🇧🇦 Bosnia and Herzegovina, 🇧🇬 Bulgaria, 🇭🇷 Croatia, 🇨🇾 Cyprus, 🇨🇿 Czechia, 🇩🇰 Denmark, 🇪🇪 Estonia, 🇫🇮 Finland, 🇫🇷 France, 🇩🇪 Germany, 🇬🇷 Greece, 🇭🇺 Hungary, 🇮🇸 Iceland, 🇮🇪 Ireland, 🇮🇹 Italy, 🇱🇻 Latvia, 🇱🇹 Lithuania, 🇱🇺 Luxembourg, 🇲🇹 Malta, 🇳🇱 Netherlands, 🇳🇴 Norway, 🇵🇱 Poland, 🇵🇹 Portugal, 🇷🇴 Romania, 🇷🇺 Russia, 🇷🇸 Serbia, 🇸🇰 Slovakia, 🇸🇮 Slovenia, 🇪🇸 Spain, 🇸🇪 Sweden, 🇨🇭 Switzerland, 🇺🇦 Ukraine, 🇬🇧 United Kingdom |
+| 🌎 North America & Caribbean | 🇨🇦 Canada, 🇨🇷 Costa Rica, 🇨🇺 Cuba, 🇩🇴 Dominican Republic, 🇬🇹 Guatemala, 🇯🇲 Jamaica, 🇲🇽 Mexico, 🇵🇦 Panama, 🇺🇸 United States |
+| 🕌 Middle East | 🇧🇭 Bahrain, 🇮🇷 Iran, 🇮🇱 Israel, 🇯🇴 Jordan, 🇰🇼 Kuwait, 🇱🇧 Lebanon, 🇴🇲 Oman, 🇶🇦 Qatar, 🇸🇦 Saudi Arabia, 🇹🇷 Türkiye, 🇦🇪 United Arab Emirates |
 | 🌎 South America | 🇦🇷 Argentina, 🇧🇷 Brazil, 🇨🇱 Chile, 🇨🇴 Colombia, 🇵🇪 Peru, 🇺🇾 Uruguay |
 
 ### Additional country references (partial calendars)
 
-The detailed calendars above cover 80 countries. An additional 117 countries
+The detailed calendars above cover 85 countries. An additional 112 countries
 have **fixed-date reference signals**, bringing yearly country coverage to
 197: the 193 UN members, the Holy See and Palestine, plus Kosovo (`XK`)
 and Taiwan (`TW`). This is a coverage convention, not a statement on sovereignty.
@@ -75,14 +85,27 @@ holiday laws. A reference date does not imply every worker has the day off.
 The same partial references are available in both holiday profiles; the
 public-worker profile does not add government closure rules for them.
 
-Afghanistan (`AF`), Albania (`AL`), Andorra (`AD`), Angola (`AO`), Antigua and Barbuda (`AG`), Armenia (`AM`), Azerbaijan (`AZ`), Bahamas (`BS`), Bangladesh (`BD`), Barbados (`BB`), Belarus (`BY`), Belize (`BZ`), Benin (`BJ`), Bhutan (`BT`), Bolivia (`BO`), Botswana (`BW`), Brunei (`BN`), Burkina Faso (`BF`), Burundi (`BI`), Cabo Verde (`CV`), Cambodia (`KH`), Cameroon (`CM`), Central African Republic (`CF`), Chad (`TD`), Comoros (`KM`), Republic of the Congo (`CG`), Democratic Republic of the Congo (`CD`), Cyprus (`CY`), Djibouti (`DJ`), Dominica (`DM`), Ecuador (`EC`), El Salvador (`SV`), Equatorial Guinea (`GQ`), Eritrea (`ER`), Eswatini (`SZ`), Fiji (`FJ`), Gabon (`GA`), Gambia (`GM`), Georgia (`GE`), Grenada (`GD`), Guinea (`GN`), Guinea-Bissau (`GW`), Guyana (`GY`), Haiti (`HT`), Honduras (`HN`), Indonesia (`ID`), Iraq (`IQ`), Jamaica (`JM`), Kazakhstan (`KZ`), Kiribati (`KI`), Kosovo (`XK`), Kyrgyzstan (`KG`), Laos (`LA`), Lesotho (`LS`), Liberia (`LR`), Libya (`LY`), Liechtenstein (`LI`), Madagascar (`MG`), Malawi (`MW`), Maldives (`MV`), Mali (`ML`), Malta (`MT`), Marshall Islands (`MH`), Mauritania (`MR`), Mauritius (`MU`), Micronesia (`FM`), Moldova (`MD`), Monaco (`MC`), Mongolia (`MN`), Montenegro (`ME`), Mozambique (`MZ`), Myanmar (`MM`), Namibia (`NA`), Nauru (`NR`), Nepal (`NP`), Nicaragua (`NI`), Niger (`NE`), North Macedonia (`MK`), Pakistan (`PK`), Palau (`PW`), Palestine (`PS`), Papua New Guinea (`PG`), Paraguay (`PY`), Rwanda (`RW`), Saint Kitts and Nevis (`KN`), Saint Lucia (`LC`), Saint Vincent and the Grenadines (`VC`), Samoa (`WS`), San Marino (`SM`), Sao Tome and Principe (`ST`), Seychelles (`SC`), Sierra Leone (`SL`), Solomon Islands (`SB`), Somalia (`SO`), South Sudan (`SS`), Sri Lanka (`LK`), Sudan (`SD`), Suriname (`SR`), Syria (`SY`), Taiwan (`TW`), Tajikistan (`TJ`), Tanzania (`TZ`), Timor-Leste (`TL`), Togo (`TG`), Tonga (`TO`), Trinidad and Tobago (`TT`), Türkiye (`TR`), Turkmenistan (`TM`), Tuvalu (`TV`), Uganda (`UG`), Uzbekistan (`UZ`), Vanuatu (`VU`), Vatican City (`VA`), Venezuela (`VE`), Yemen (`YE`), Zambia (`ZM`), Zimbabwe (`ZW`).
+Afghanistan (`AF`), Albania (`AL`), Andorra (`AD`), Angola (`AO`), Antigua and Barbuda (`AG`), Armenia (`AM`), Azerbaijan (`AZ`), Bahamas (`BS`), Bangladesh (`BD`), Barbados (`BB`), Belarus (`BY`), Belize (`BZ`), Benin (`BJ`), Bhutan (`BT`), Bolivia (`BO`), Botswana (`BW`), Brunei (`BN`), Burkina Faso (`BF`), Burundi (`BI`), Cabo Verde (`CV`), Cambodia (`KH`), Cameroon (`CM`), Central African Republic (`CF`), Chad (`TD`), Comoros (`KM`), Republic of the Congo (`CG`), Democratic Republic of the Congo (`CD`), Djibouti (`DJ`), Dominica (`DM`), Ecuador (`EC`), El Salvador (`SV`), Equatorial Guinea (`GQ`), Eritrea (`ER`), Eswatini (`SZ`), Fiji (`FJ`), Gabon (`GA`), Gambia (`GM`), Georgia (`GE`), Grenada (`GD`), Guinea (`GN`), Guinea-Bissau (`GW`), Guyana (`GY`), Haiti (`HT`), Honduras (`HN`), Indonesia (`ID`), Iraq (`IQ`), Kazakhstan (`KZ`), Kiribati (`KI`), Kosovo (`XK`), Kyrgyzstan (`KG`), Laos (`LA`), Lesotho (`LS`), Liberia (`LR`), Libya (`LY`), Liechtenstein (`LI`), Madagascar (`MG`), Malawi (`MW`), Maldives (`MV`), Mali (`ML`), Marshall Islands (`MH`), Mauritania (`MR`), Mauritius (`MU`), Micronesia (`FM`), Moldova (`MD`), Monaco (`MC`), Mongolia (`MN`), Montenegro (`ME`), Mozambique (`MZ`), Myanmar (`MM`), Nauru (`NR`), Nepal (`NP`), Nicaragua (`NI`), Niger (`NE`), North Macedonia (`MK`), Pakistan (`PK`), Palau (`PW`), Palestine (`PS`), Papua New Guinea (`PG`), Paraguay (`PY`), Rwanda (`RW`), Saint Kitts and Nevis (`KN`), Saint Lucia (`LC`), Saint Vincent and the Grenadines (`VC`), Samoa (`WS`), San Marino (`SM`), Sao Tome and Principe (`ST`), Seychelles (`SC`), Sierra Leone (`SL`), Solomon Islands (`SB`), Somalia (`SO`), South Sudan (`SS`), Sri Lanka (`LK`), Sudan (`SD`), Suriname (`SR`), Syria (`SY`), Taiwan (`TW`), Tajikistan (`TJ`), Tanzania (`TZ`), Timor-Leste (`TL`), Togo (`TG`), Tonga (`TO`), Trinidad and Tobago (`TT`), Turkmenistan (`TM`), Tuvalu (`TV`), Uganda (`UG`), Uzbekistan (`UZ`), Vanuatu (`VU`), Vatican City (`VA`), Venezuela (`VE`), Yemen (`YE`), Zambia (`ZM`), Zimbabwe (`ZW`).
 
 Reference dates are maintained in `tempolocus/country_references.py`;
 [national days](https://en.wikipedia.org/wiki/National_day) provide a starting
 point for checking national anniversaries. Broader country coverage does not
 make these sparse references equivalent to the detailed calendars above.
-Weekly country inference remains based on matching multiple timezone offsets;
-these additions apply to yearly holiday inference.
+
+The expanded calendars include recurring full-day holidays. Turkish lunar
+holidays use tabular estimates. Part-day holidays and one-off closures are
+outside these references.
+
+- Cyprus uses the Orthodox Easter cycle for Green Monday, Good Friday, Easter
+  Monday and Pentecost Monday. [Cyprus holiday calendar](https://www.officeholidays.com/countries/cyprus/2026)
+- Jamaica includes Ash Wednesday, National Heroes' Day and applicable
+  observed dates for Labour Day and other holidays. [Jamaica holiday calendar](https://www.officeholidays.com/countries/jamaica/2026)
+- Malta follows the national and public holidays in Chapter 252, including
+  Good Friday. [Malta holiday law](https://legislation.mt/eli/cap/252/eng/pdf)
+- Namibia follows the Sunday substitution rule and includes Genocide
+  Remembrance Day from 2025. [Namibia Public Holidays Act](https://www.lac.org.na/laws/annoSTAT/Public%20Holidays%20Act%2026%20of%201990.pdf) · [Genocide Remembrance Day](https://www.officeholidays.com/holidays/namibia/namibia-genocide-memorial-day)
+- Türkiye includes full days of Ramazan Bayramı and Kurban Bayramı alongside
+  civic holidays. [Türkiye holiday law](https://www.lexpera.com.tr/mevzuat/kanunlar/ulusal-bayram-ve-genel-tatiller-hakkinda-kanun-2429)
 
 Yearly analysis treats a lack of activity on holidays as the default signal;
 pass `--activity-signal peak` when unusually high activity is the indicator you
@@ -301,40 +324,41 @@ except DetectionError as error:
 ## Example 
 
 ~~~
-adulau@blakley:~/git/tempolocus$ python3 -m tempolocus samples/weekfull-chan1.json --format text  -n 10 --holiday-profile public-worker 
+$ python -m tempolocus samples/weekfull-chan1.json --format text -n 10 --holiday-profile public-worker
 input_type: weekly_timeseries
-confidence: 0.220
-activity_type: mixed-time (0.009)
+confidence: 0.116
+activity_type: mixed-time (0.018)
 assumptions:
   - Hourly buckets are interpreted as UTC; timezone candidates are offsets that make the activity look locally human.
+  - For fractional offsets, activity is distributed proportionally across the overlapping local hour buckets.
   - Weekly data cannot distinguish all IANA zones sharing the same offset, and daylight saving time is not inferable without dates.
 probable_countries:
-  0.970  Russia (UTC+02:00, UTC+03:00, UTC+04:00, UTC+05:00, UTC+06:00, UTC+07:00, UTC+08:00)
-  0.009  France (UTC+01:00, UTC+03:00, UTC+04:00)
-  0.008  Kazakhstan (UTC+05:00, UTC+06:00)
-  0.003  United Kingdom (UTC+00:00, UTC+06:00)
-  0.002  Mongolia (UTC+07:00, UTC+08:00)
+  0.182  Russia (UTC+02:00, UTC+03:00, UTC+04:00, UTC+05:00, UTC+06:00)
+  0.032  France (UTC+03:00, UTC+04:00)
+  0.027  Egypt (UTC+02:00, UTC+03:00)
+  0.027  Israel (UTC+02:00, UTC+03:00)
+  0.027  Lebanon (UTC+02:00, UTC+03:00)
 results:
-  0.208  timezone: UTC+05 Pakistan / western Central Asia
+  0.114  timezone: UTC+04:30 Afghanistan
+          utc_quiet_window=19:00-01:00; local_quiet_window=23:30-05:30; quiet_activity_ratio=0.366; local_quiet_center=2.0
+  0.111  timezone: UTC+05 Pakistan / Central Asia
           utc_quiet_window=19:00-01:00; local_quiet_window=00:00-06:00; quiet_activity_ratio=0.366; local_quiet_center=2.5
-  0.196  timezone: UTC+04 Gulf / Caucasus
+  0.104  timezone: UTC+04 Gulf / Caucasus
           utc_quiet_window=19:00-01:00; local_quiet_window=23:00-05:00; quiet_activity_ratio=0.366; local_quiet_center=1.5
-  0.143  timezone: UTC+06 Bangladesh / central Asia
+  0.097  timezone: UTC+05:30 India / Sri Lanka
+          utc_quiet_window=19:00-01:00; local_quiet_window=00:30-06:30; quiet_activity_ratio=0.366; local_quiet_center=3.0
+  0.088  timezone: UTC+03:30 Iran
+          utc_quiet_window=19:00-01:00; local_quiet_window=22:30-04:30; quiet_activity_ratio=0.366; local_quiet_center=1.0
+  0.087  timezone: UTC+05:45 Nepal
+          utc_quiet_window=19:00-01:00; local_quiet_window=00:45-06:45; quiet_activity_ratio=0.366; local_quiet_center=3.25
+  0.076  timezone: UTC+06 Bangladesh / Bhutan
           utc_quiet_window=19:00-01:00; local_quiet_window=01:00-07:00; quiet_activity_ratio=0.366; local_quiet_center=3.5
-  0.129  timezone: UTC+03 East Africa / Arabia / Moscow
+  0.069  timezone: UTC+03 East Africa / Arabia / Moscow
           utc_quiet_window=19:00-01:00; local_quiet_window=22:00-04:00; quiet_activity_ratio=0.366; local_quiet_center=0.5
-  0.072  timezone: UTC+02 Eastern Europe / southern Africa
+  0.054  timezone: UTC+06:30 Myanmar
+          utc_quiet_window=19:00-01:00; local_quiet_window=01:30-07:30; quiet_activity_ratio=0.366; local_quiet_center=4.0
+  0.038  timezone: UTC+02 Eastern Europe / southern Africa
           utc_quiet_window=19:00-01:00; local_quiet_window=21:00-03:00; quiet_activity_ratio=0.366; local_quiet_center=23.5
-  0.067  timezone: UTC+07 mainland Southeast Asia
-          utc_quiet_window=19:00-01:00; local_quiet_window=02:00-08:00; quiet_activity_ratio=0.366; local_quiet_center=4.5
-  0.039  timezone: UTC+01 Central Europe / West Africa
-          utc_quiet_window=19:00-01:00; local_quiet_window=20:00-02:00; quiet_activity_ratio=0.366; local_quiet_center=22.5
-  0.027  timezone: UTC+08 China / Singapore / Western Australia
-          utc_quiet_window=19:00-01:00; local_quiet_window=03:00-09:00; quiet_activity_ratio=0.366; local_quiet_center=5.5
-  0.023  timezone: UTC+00 Western Europe / West Africa
-          utc_quiet_window=19:00-01:00; local_quiet_window=19:00-01:00; quiet_activity_ratio=0.366; local_quiet_center=21.5
-  0.015  timezone: UTC-01 Azores / Cape Verde
-          utc_quiet_window=19:00-01:00; local_quiet_window=18:00-00:00; quiet_activity_ratio=0.366; local_quiet_center=20.5
 ~~~
 
 ## License

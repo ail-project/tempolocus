@@ -246,6 +246,20 @@ LOCAL_ACTIVITY_PROFILE = {
 }
 
 
+# Illustrative behavioural assumptions, not empirically fitted distributions.
+# The evening profile is deliberately separate from the work-oriented default.
+EVENING_ACTIVITY_PROFILE = dict(enumerate((
+    0.16, 0.08, 0.04, 0.02, 0.02, 0.03, 0.06, 0.12,
+    0.25, 0.38, 0.45, 0.48, 0.55, 0.56, 0.60, 0.65,
+    0.72, 0.80, 0.90, 0.98, 1.00, 0.92, 0.70, 0.40,
+)))
+WEEKLY_ACTIVITY_PROFILES = {
+    "daytime": ((LOCAL_ACTIVITY_PROFILE, 2.5),),
+    "evening": ((EVENING_ACTIVITY_PROFILE, 4.5),),
+    "balanced": ((LOCAL_ACTIVITY_PROFILE, 2.5), (EVENING_ACTIVITY_PROFILE, 4.5)),
+}
+
+
 def load_json(path: str | Path) -> Any:
     with Path(path).open("r", encoding="utf-8") as handle:
         return json.load(handle)
@@ -279,6 +293,7 @@ def detect(
     activity_signal: str = "lack",
     start_date: str | date | None = None,
     end_date: str | date | None = None,
+    weekly_profile: str = "daytime",
 ) -> dict[str, Any]:
     if top < 1:
         raise DetectionError("top must be >= 1")
@@ -290,10 +305,11 @@ def detect(
             raise DetectionError(
                 "date filtering is not available for weekly input because it has no dates"
             )
-        return infer_weekly(data, top=top)
+        return infer_weekly(data, top=top, weekly_profile=weekly_profile)
     if detected == "timestamps":
         return infer_timestamps(
-            data, top=top, start_date=period[0], end_date=period[1]
+            data, top=top, start_date=period[0], end_date=period[1],
+            weekly_profile=weekly_profile,
         )
     if detected == "yearly":
         return infer_yearly(
@@ -321,7 +337,11 @@ def _detect_kind(data: Any) -> str:
     raise DetectionError("could not auto-detect input kind")
 
 
-def infer_weekly(data: Any, top: int = 5) -> dict[str, Any]:
+def infer_weekly(
+    data: Any, top: int = 5, weekly_profile: str = "daytime"
+) -> dict[str, Any]:
+    if weekly_profile not in WEEKLY_ACTIVITY_PROFILES:
+        raise DetectionError("weekly_profile must be daytime, evening, or balanced")
     rows = _parse_weekly_rows(data)
     hourly = [0.0] * 24
     daily = [0.0] * 7
@@ -334,29 +354,51 @@ def infer_weekly(data: Any, top: int = 5) -> dict[str, Any]:
         raise DetectionError("weekly input has no activity")
 
     quiet_start, quiet_sum = _lowest_window(hourly, window=6)
+    # Average the sleep score over tied windows instead of selecting midnight
+    # (or the earliest hour) simply because it occurs first in the input.
+    quiet_starts = [
+        start for start in range(24)
+        if math.isclose(
+            sum(hourly[(start + step) % 24] for step in range(6)),
+            quiet_sum, rel_tol=1e-12, abs_tol=0.0,
+        )
+    ]
+    quiet_centers = [(start + 2.5) % 24 for start in quiet_starts]
     quiet_center = (quiet_start + 2.5) % 24
     quiet_ratio = quiet_sum / (total * 6 / 24)
     contrast = max(0.0, min(1.0, 1.0 - quiet_ratio))
+    if math.isclose(quiet_ratio, 1.0, rel_tol=1e-12):
+        contrast = 0.0
+    profiles = WEEKLY_ACTIVITY_PROFILES[weekly_profile]
 
     candidates = []
     for offset, (label, zones) in OFFSET_LABELS.items():
         whole_hours = math.floor(offset)
         fraction = offset - whole_hours
-        profile = (
-            sum(
-                count * (
-                    (1 - fraction) * LOCAL_ACTIVITY_PROFILE[(hour + whole_hours) % 24]
-                    + fraction * LOCAL_ACTIVITY_PROFILE[(hour + whole_hours + 1) % 24]
+        profile_scores = []
+        for activity_profile, sleep_center in profiles:
+            profile = (
+                sum(
+                    count * (
+                        (1 - fraction) * activity_profile[(hour + whole_hours) % 24]
+                        + fraction * activity_profile[(hour + whole_hours + 1) % 24]
+                    )
+                    for hour, count in enumerate(hourly)
                 )
-                for hour, count in enumerate(hourly)
+                / total
             )
-            / total
-        )
+            sleep_score = mean(
+                math.exp(-((_circular_distance(
+                    (center + offset) % 24, sleep_center, 24
+                ) / 3.8) ** 2))
+                for center in quiet_centers
+            )
+            profile_scores.append(0.63 * profile + 0.37 * sleep_score)
+
         local_quiet_center = (quiet_center + offset) % 24
-        sleep_distance = _circular_distance(local_quiet_center, 2.5, 24)
-        sleep_score = math.exp(-((sleep_distance / 3.8) ** 2))
-        raw_score = (0.63 * profile) + (0.37 * sleep_score)
-        raw_score *= 0.72 + (0.28 * contrast)
+        # A flat daily cycle provides no evidence about the UTC offset.
+        # Shrink all scores towards zero as the quiet-window contrast vanishes.
+        raw_score = mean(profile_scores) * contrast
         candidates.append(
             {
                 "kind": "timezone",
@@ -371,6 +413,7 @@ def infer_weekly(data: Any, top: int = 5) -> dict[str, Any]:
                     ),
                     "quiet_activity_ratio": round(quiet_ratio, 3),
                     "local_quiet_center": round(local_quiet_center, 2),
+                    "tied_quiet_windows": len(quiet_starts),
                 },
             }
         )
@@ -381,22 +424,32 @@ def infer_weekly(data: Any, top: int = 5) -> dict[str, Any]:
     weekday_total = sum(daily[:5])
     weekend_total = sum(daily[5:])
     weekend_share = weekend_total / (weekday_total + weekend_total)
-    inferred_offset = _parse_offset(candidates[0]["id"])
-    local_rows = _shift_weekly_rows(rows, inferred_offset)
-    activity_analysis = analyze_weekly_activity(local_rows)
-    activity_analysis["basis"] = (
-        f"weekly business-hours versus weekend/off-hours activity after shifting "
-        f"UTC buckets by inferred offset {candidates[0]['id']}"
-    )
-    activity_analysis["timezone_offset"] = candidates[0]["id"]
+    if contrast:
+        inferred_offset = _parse_offset(candidates[0]["id"])
+        activity_analysis = analyze_weekly_activity(_shift_weekly_rows(rows, inferred_offset))
+        activity_analysis["basis"] = (
+            f"weekly business-hours versus weekend/off-hours activity after shifting "
+            f"UTC buckets by inferred offset {candidates[0]['id']}"
+        )
+        activity_analysis["timezone_offset"] = candidates[0]["id"]
+    else:
+        activity_analysis = analyze_weekly_activity(rows)
+        activity_analysis["basis"] = (
+            "weekly activity in UTC; no informative daily cycle for offset inference"
+        )
+        activity_analysis["timezone_offset"] = None
     top_timezone_candidates = candidates[:top]
-    probable_countries = _probable_countries_from_timezones(top_timezone_candidates)
+    probable_countries = _probable_countries_from_timezones(candidates) if contrast else []
     return {
         "input_type": "weekly_timeseries",
-        "confidence": _distribution_confidence(candidates),
+        "confidence": round(_distribution_confidence(candidates) * contrast, 6),
         "analysis": activity_analysis,
         "assumptions": [
             "Hourly buckets are interpreted as UTC; timezone candidates are offsets that make the activity look locally human.",
+            f"Weekly activity profile: {weekly_profile}. Profiles are illustrative behavioural assumptions, not fitted population models.",
+            "Probability and confidence fields are relative heuristic weights, not calibrated geographical probabilities.",
+            "Country weights average compatibility across all available reference offsets; they are not independent location evidence.",
+            "The local activity classification is conditional on the inferred offset (or uses UTC if the daily cycle is flat).",
             "For fractional offsets, activity is distributed proportionally across the overlapping local hour buckets.",
             "Weekly data cannot distinguish all IANA zones sharing the same offset, and daylight saving time is not inferable without dates.",
         ],
@@ -405,6 +458,10 @@ def infer_weekly(data: Any, top: int = 5) -> dict[str, Any]:
             "utc_quiet_window": _format_hour_window(quiet_start, 6),
             "quiet_activity_ratio": round(quiet_ratio, 3),
             "weekend_share": round(weekend_share, 3),
+            "weekly_profile": weekly_profile,
+            "daily_cycle_contrast": round(contrast, 6),
+            "tied_quiet_windows": len(quiet_starts),
+            "score_semantics": "relative_heuristic_weights",
         },
         "probable_countries": probable_countries,
         "results": top_timezone_candidates,
@@ -416,6 +473,7 @@ def infer_timestamps(
     top: int = 5,
     start_date: date | None = None,
     end_date: date | None = None,
+    weekly_profile: str = "daytime",
 ) -> dict[str, Any]:
     """Infer timezone candidates from a list of UTC timestamps.
 
@@ -438,6 +496,7 @@ def infer_timestamps(
     result = infer_weekly(
         [{"day": day, "hour": hour, "count": count} for day, hour, count in rows],
         top=top,
+        weekly_profile=weekly_profile,
     )
     result["input_type"] = "timestamp_list"
     result["assumptions"] = [
@@ -482,6 +541,10 @@ def infer_yearly(
     percentiles = _percentiles(full_series)
     counts = list(full_series.values())
     baseline = median(counts)
+    has_variation = max(counts) > min(counts)
+    top_dates = _top_fraction(
+        percentiles, fraction=0.10, high=(activity_signal == "peak")
+    )
 
     candidates = []
     for region_id, label, holidays in _candidate_holidays(
@@ -500,9 +563,6 @@ def infer_yearly(
             for value in holiday_percentiles
         )
 
-        top_dates = _top_fraction(
-            percentiles, fraction=0.10, high=(activity_signal == "peak")
-        )
         holiday_days = {holiday.day for holiday in relevant}
         hits = sorted(day for day in top_dates if day in holiday_days)
         expected = max(0.001, len(holiday_days) / len(full_series))
@@ -510,8 +570,10 @@ def infer_yearly(
         enrichment = max(0.0, min(1.0, observed_hit_rate / (expected * 4.0)))
 
         raw_score = (0.78 * signal_score) + (0.22 * enrichment)
-        if len(relevant) < 3:
+        if len(holiday_days) < 3:
             raw_score *= 0.72
+        if not has_variation:
+            raw_score = 0.0
 
         candidates.append(
             {
@@ -529,7 +591,7 @@ def infer_yearly(
                         }
                         for day in hits[:6]
                     ],
-                    "holiday_dates_seen": len(relevant),
+                    "holiday_dates_seen": len(holiday_days),
                     "median_daily_activity": baseline,
                 },
             }
@@ -545,7 +607,7 @@ def infer_yearly(
     activity_analysis = analyze_yearly_activity(full_series)
     result = {
         "input_type": "yearly_daily_activity",
-        "confidence": _distribution_confidence(candidates),
+        "confidence": _distribution_confidence(candidates) if has_variation else 0.0,
         "analysis": activity_analysis,
         "assumptions": [
             "Daily buckets are compared with representative public-holiday and religious-observance calendars.",
@@ -561,6 +623,8 @@ def infer_yearly(
                 else "Yearly holiday matching treats high-count days as the signal; use activity_signal='lack' for closure or inactivity patterns."
             ),
             "This first implementation ranks broad regions; it is not a legal or forensic geolocation result.",
+            "Tied daily counts receive equal percentile ranks. Probability and confidence are uncalibrated heuristic weights.",
+            "Shared holidays and long-term activity trends may confound region rankings; a holiday match is not independent geographic evidence.",
             "Iranian lunar holidays are tabular estimates and may differ from official moon-sighting dates. Zoroastrian references describe observance traditions, not nationwide closures or unique locations.",
         ],
         "signals": {
@@ -882,7 +946,12 @@ def _parse_offset(offset_id: str) -> float:
 def _probable_countries_from_timezones(
     timezone_candidates: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Rank countries by how many of their reference offsets match and how well."""
+    """Rank offset compatibility, without rewarding a larger number of offsets.
+
+    Use the complete offset distribution, not the user-selected display limit.
+    Averaging assumes equal weight for each available reference offset within
+    a country; it is a compatibility heuristic, not a population model.
+    """
     if not timezone_candidates:
         return []
 
@@ -899,10 +968,7 @@ def _probable_countries_from_timezones(
         probability_mass = sum(
             probabilities_by_offset[offset] for offset in matched_offsets
         )
-        matched_count = len(matched_offsets)
-        coverage = matched_count / len(country_offsets)
-        multi_timezone_bonus = 1.0 + (0.18 * (matched_count - 1))
-        score = probability_mass * (0.78 + (0.22 * coverage)) * multi_timezone_bonus
+        score = probability_mass / len(matched_offsets)
         country_candidates.append(
             {
                 "kind": "country",
@@ -912,19 +978,26 @@ def _probable_countries_from_timezones(
                 "matched_timezone_offsets": [
                     _format_offset(offset) for offset in matched_offsets
                 ],
-                "matched_timezone_count": matched_count,
+                "matched_timezone_count": len(matched_offsets),
                 "country_timezone_count": len(country_offsets),
                 "evidence": {
-                    "top_timezone_probability_mass": round(probability_mass, 6),
-                    "top_timezone_coverage": round(coverage, 6),
-                    "multiple_timezone_match": matched_count > 1,
+                    "timezone_probability_mass": round(probability_mass, 6),
+                    "reference_offset_coverage": round(
+                        len(matched_offsets) / len(country_offsets), 6
+                    ),
+                    "multiple_timezone_match": len(matched_offsets) > 1,
                 },
             }
         )
 
-    _attach_probabilities(country_candidates, temperature=4.0)
-    country_candidates.sort(key=lambda item: item["probability"], reverse=True)
-    return country_candidates[: min(5, len(country_candidates))]
+    total_score = sum(item["score"] for item in country_candidates)
+    if not total_score:
+        return []
+    for item in country_candidates:
+        item["probability"] = round(item["score"] / total_score, 6)
+        item["score"] = round(item["score"], 6)
+    country_candidates.sort(key=lambda item: (-item["probability"], item["id"]))
+    return country_candidates[:5]
 
 
 def _format_offset(offset: float) -> str:
@@ -977,24 +1050,31 @@ def _fill_dates(
 
 
 def _percentiles(series: dict[date, float]) -> dict[date, float]:
-    ordered = sorted(series.items(), key=lambda item: (item[1], item[0]))
+    """Assign midranks so equal counts cannot become artificial holiday signals."""
+    ordered = sorted(series.items(), key=lambda item: item[1])
     if len(ordered) == 1:
-        return {ordered[0][0]: 1.0}
-    return {
-        day: rank / (len(ordered) - 1) for rank, (day, _count) in enumerate(ordered)
-    }
+        return {ordered[0][0]: 0.5}
+    result = {}
+    start = 0
+    while start < len(ordered):
+        end = start + 1
+        while end < len(ordered) and ordered[end][1] == ordered[start][1]:
+            end += 1
+        percentile = (start + end - 1) / (2 * (len(ordered) - 1))
+        for day, _count in ordered[start:end]:
+            result[day] = percentile
+        start = end
+    return result
 
 
 def _top_fraction(
     percentiles: dict[date, float], fraction: float, high: bool
 ) -> set[date]:
-    count = max(1, round(len(percentiles) * fraction))
-    reverse = high
+    # Use percentile thresholds, rather than arbitrarily breaking count ties
+    # by date to fill a fixed quota of peaks or troughs.
     return {
-        day
-        for day, _value in sorted(
-            percentiles.items(), key=lambda item: item[1], reverse=reverse
-        )[:count]
+        day for day, value in percentiles.items()
+        if (value >= 1.0 - fraction if high else value <= fraction)
     }
 
 

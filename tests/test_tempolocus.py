@@ -32,13 +32,14 @@ def test_weekly_sample_produces_probable_country_candidates():
         result["probable_countries"][0]["probability"]
         >= result["probable_countries"][1]["probability"]
     )
-    assert any(
-        country["evidence"]["multiple_timezone_match"]
-        for country in result["probable_countries"]
-    )
-    top_offsets = {item["id"] for item in result["results"]}
+    all_offsets = {
+        item["id"] for item in detect(load_sample("weekfull-chan1.json"), top=1000)["results"]
+    }
     for country in result["probable_countries"]:
-        assert set(country["matched_timezone_offsets"]) <= top_offsets
+        assert set(country["matched_timezone_offsets"]) <= all_offsets
+    assert result["probable_countries"] == detect(
+        load_sample("weekfull-chan1.json"), top=1
+    )["probable_countries"]
 
 
 def test_weekly_fractional_timezone_flows_through_analysis_and_country_match():
@@ -49,8 +50,7 @@ def test_weekly_fractional_timezone_flows_through_analysis_and_country_match():
     assert candidate["timezone_candidates"] == ["Asia/Kabul"]
     assert candidate["evidence"]["local_quiet_window"] == "23:30-05:30"
     assert result["analysis"]["timezone_offset"] == "UTC+04:30"
-    country, = result["probable_countries"]
-    assert country["id"] == "AF"
+    country = next(item for item in result["probable_countries"] if item["id"] == "AF")
     assert country["matched_timezone_offsets"] == ["UTC+04:30"]
 
 
@@ -171,11 +171,17 @@ def test_weekly_analysis_classifies_vacation_time():
     data = []
     for day in range(7):
         for hour in range(24):
-            count = 10 if day >= 5 or hour >= 18 else 1
+            # Give offset inference a distinct overnight lull before testing
+            # whether the weekend and evening activity drives classification.
+            if hour < 6:
+                count = 1
+            else:
+                count = 10 if day >= 5 or hour >= 18 else 2
             data.append({"day": day, "hour": hour, "count": count})
 
     result = detect(data, kind="weekly")
 
+    assert result["analysis"]["timezone_offset"] == "UTC+00:00"
     assert result["analysis"]["activity_type"] == "vacation-time"
     assert (
         result["analysis"]["shares"]["vacation_time"]

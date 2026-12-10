@@ -37,12 +37,18 @@ tempolocus timestamps.txt --start-date 2026-01-01 --end-date 2026-03-31
 
 Timestamp strings may use ISO-8601 forms such as `2026-01-05T09:15:00Z`
 or `2026-01-05 09:15:00 UTC`; numeric entries are interpreted as Unix epoch
-seconds in UTC. The output is probabilistic JSON and includes a generic `analysis.activity_type`
-classification of `work-time`, `vacation-time`, or `mixed-time`. Weekly inputs
-rank timezone offsets, representative IANA zones, and a `probable_countries`
-list that matches the top offsets to country references. Countries matching
-several offsets receive a higher score. Yearly inputs rank broad regions by
-comparing activity on public-holiday calendars.
+seconds in UTC. The output includes relative heuristic weights and a generic
+`analysis.activity_type` classification of `work-time`, `vacation-time`, or
+`mixed-time`. Weekly inputs rank timezone offsets, representative IANA zones,
+and a `probable_countries` list based on average compatibility across each
+country's available reference offsets. Country ranking uses all timezone
+candidates independently of `--top`; the five displayed countries may have
+reference offsets outside the displayed timezone list. Yearly inputs rank
+broad regions by comparing activity on public-holiday calendars.
+
+The legacy field names `probability` and `confidence` are retained for API
+compatibility; neither is a statistically calibrated probability of location.
+A country match is not independent evidence of geographic origin.
 
 Large timestamp or yearly inputs can be restricted before analysis with the
 inclusive `--start-date YYYY-MM-DD` and `--end-date YYYY-MM-DD` options. Either
@@ -58,6 +64,34 @@ to the local hours in proportion to their overlap. Country offsets are
 representative modern references. They include selected seasonal offsets,
 such as those for Newfoundland and the Chatham Islands. Weekly data cannot
 determine whether daylight saving applied. [IANA Time Zone Database](https://www.iana.org/time-zones)
+
+### Weekly behavioural profiles and uncertainty
+
+The default `daytime` profile retains the original work-oriented activity
+assumption. `evening` represents a later daily activity pattern; `balanced`
+averages the two profiles' scores with equal weight. These illustrative
+profiles are not learned or validated against labelled communities. Use
+different profiles to assess sensitivity rather than choosing whichever
+produces a preferred location.
+
+```bash
+tempolocus samples/weekfull-chan1.json --weekly-profile evening
+tempolocus samples/weekfull-chan1.json --weekly-profile balanced
+```
+
+The quiet-window contrast shrinks timezone scores and confidence towards
+zero for weak daily cycles. Tied six-hour quiet windows contribute equally
+to the sleep score. A flat daily distribution returns uniform offset weights,
+zero confidence, no country suggestions and a null
+`analysis.timezone_offset`; the activity classification then uses UTC.
+Country weights are normalized average offset compatibility, with no
+multi-offset bonus or population prior. This is not a geolocation result,
+particularly for aggregated or geographically distributed communities.
+
+Yearly matching uses equal percentile midranks for tied daily counts and
+does not arbitrarily choose one tied day as a peak or trough. Flat yearly
+activity has zero confidence. Shared holidays, missing observations and
+long-term trends still limit the interpretation of holiday matches.
 
 ### Supported yearly holiday regions
 
@@ -200,7 +234,7 @@ activity = analyze_activity(data)
 print(activity["activity_type"])
 ```
 
-### `detect(data, kind="auto", top=5, holiday_profile="standard", activity_signal="lack", start_date=None, end_date=None)`
+### `detect(data, kind="auto", top=5, holiday_profile="standard", activity_signal="lack", start_date=None, end_date=None, weekly_profile="daytime")`
 
 Use `detect` when you want the full inference result. It accepts already-loaded
 Python data structures rather than file paths, which makes it suitable for web
@@ -213,7 +247,11 @@ Parameters:
 - `kind`: `"auto"`, `"weekly"`, `"yearly"`, or `"timestamps"`. Use `"auto"`
   when the input shape is unambiguous; force a kind when your caller already
   knows what it provided.
-- `top`: number of ranked candidates to include. Must be at least `1`.
+- `top`: number of ranked timezone or holiday-region candidates to include.
+  Must be at least `1`. Country weights are calculated from the full offset
+  distribution and up to five countries are returned separately.
+- `weekly_profile`: for weekly and timestamp inputs, `"daytime"` (default),
+  `"evening"`, or `"balanced"`.
 - `holiday_profile`: for yearly inputs, `"standard"` or `"public-worker"`. The
   public-worker profile adds public-sector closure references where available.
 - `activity_signal`: for yearly inputs, `"lack"` to match low activity on
@@ -321,7 +359,7 @@ except DetectionError as error:
     result = {"error": str(error)}
 ```
 
-## Example 
+## Example (illustrative output; scores vary by version) 
 
 ~~~
 $ python -m tempolocus samples/weekfull-chan1.json --format text -n 10 --holiday-profile public-worker

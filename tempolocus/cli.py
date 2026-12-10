@@ -35,6 +35,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Number of candidate results to print.",
     )
     parser.add_argument(
+        "--weekly-profile",
+        choices=("daytime", "evening", "balanced"),
+        default="daytime",
+        help="Behavioural assumption for weekly or timestamp inputs. Balanced averages daytime and evening profile scores.",
+    )
+    parser.add_argument(
         "--holiday-profile",
         choices=("standard", "public-worker"),
         default="standard",
@@ -109,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
             top=args.top,
             holiday_profile=args.holiday_profile,
             activity_signal=args.activity_signal,
+            weekly_profile=args.weekly_profile,
             start_date=args.start_date,
             end_date=args.end_date,
         )

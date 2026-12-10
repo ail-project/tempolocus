@@ -171,11 +171,17 @@ def test_weekly_analysis_classifies_vacation_time():
     data = []
     for day in range(7):
         for hour in range(24):
-            count = 10 if day >= 5 or hour >= 18 else 1
+            # Give offset inference a distinct overnight lull before testing
+            # whether the weekend and evening activity drives classification.
+            if hour < 6:
+                count = 1
+            else:
+                count = 10 if day >= 5 or hour >= 18 else 2
             data.append({"day": day, "hour": hour, "count": count})
 
     result = detect(data, kind="weekly")
 
+    assert result["analysis"]["timezone_offset"] == "UTC+00:00"
     assert result["analysis"]["activity_type"] == "vacation-time"
     assert (
         result["analysis"]["shares"]["vacation_time"]

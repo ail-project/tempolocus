@@ -32,7 +32,7 @@ class Holiday:
 
 # Representative modern offsets, including fractional offsets from IANA tzdb.
 OFFSET_LABELS: dict[float, tuple[str, list[str]]] = {
-    -12: ("UTC-12 Baker/Howland Islands", ["Etc/GMT+12"]),
+    -12: ("UTC-12 Baker / Howland Islands", ["Etc/GMT+12"]),
     -11: ("UTC-11 American Samoa / Niue", ["Pacific/Pago_Pago", "Pacific/Niue"]),
     -10: ("UTC-10 Hawaii / Tahiti", ["Pacific/Honolulu", "Pacific/Tahiti"]),
     -9.5: ("UTC-09:30 Marquesas Islands", ["Pacific/Marquesas"]),
@@ -45,15 +45,15 @@ OFFSET_LABELS: dict[float, tuple[str, list[str]]] = {
         ["America/New_York", "America/Toronto", "America/Bogota", "America/Jamaica"],
     ),
     -4: (
-        "UTC-04 Atlantic / western South America",
+        "UTC-04 Atlantic / Western South America",
         ["America/Halifax", "America/Santiago", "America/Caracas"],
     ),
-    -3.5: ("UTC-03:30 Newfoundland standard time", ["America/St_Johns"]),
+    -3.5: ("UTC-03:30 Newfoundland Standard Time", ["America/St_Johns"]),
     -3: (
-        "UTC-03 Argentina / eastern Brazil",
+        "UTC-03 Argentina / Eastern Brazil",
         ["America/Argentina/Buenos_Aires", "America/Sao_Paulo"],
     ),
-    -2.5: ("UTC-02:30 Newfoundland daylight time", ["America/St_Johns"]),
+    -2.5: ("UTC-02:30 Newfoundland Daylight Time", ["America/St_Johns"]),
     -2: ("UTC-02 Mid-Atlantic", ["Atlantic/South_Georgia"]),
     -1: ("UTC-01 Azores / Cape Verde", ["Atlantic/Azores", "Atlantic/Cape_Verde"]),
     0: (
@@ -65,7 +65,7 @@ OFFSET_LABELS: dict[float, tuple[str, list[str]]] = {
         ["Europe/Paris", "Europe/Berlin", "Africa/Lagos", "Europe/Malta"],
     ),
     2: (
-        "UTC+02 Eastern Europe / southern Africa",
+        "UTC+02 Eastern Europe / Southern Africa",
         ["Europe/Athens", "Europe/Helsinki", "Africa/Johannesburg", "Africa/Windhoek", "Asia/Nicosia"],
     ),
     3: (
@@ -84,7 +84,7 @@ OFFSET_LABELS: dict[float, tuple[str, list[str]]] = {
     6: ("UTC+06 Bangladesh / Bhutan", ["Asia/Dhaka", "Asia/Thimphu"]),
     6.5: ("UTC+06:30 Myanmar", ["Asia/Yangon"]),
     7: (
-        "UTC+07 mainland Southeast Asia",
+        "UTC+07 Mainland Southeast Asia",
         ["Asia/Bangkok", "Asia/Jakarta", "Asia/Ho_Chi_Minh"],
     ),
     8: (
@@ -93,20 +93,20 @@ OFFSET_LABELS: dict[float, tuple[str, list[str]]] = {
     ),
     8.75: ("UTC+08:45 Eucla", ["Australia/Eucla"]),
     9: ("UTC+09 Japan / Korea", ["Asia/Tokyo", "Asia/Seoul"]),
-    9.5: ("UTC+09:30 central Australia", ["Australia/Adelaide", "Australia/Darwin"]),
+    9.5: ("UTC+09:30 Central Australia", ["Australia/Adelaide", "Australia/Darwin"]),
     10: (
-        "UTC+10 eastern Australia / western Pacific",
+        "UTC+10 Eastern Australia / Western Pacific",
         ["Australia/Sydney", "Pacific/Guam", "Pacific/Port_Moresby"],
     ),
     10.5: (
-        "UTC+10:30 Lord Howe / Adelaide daylight time",
+        "UTC+10:30 Lord Howe / Adelaide Daylight Time",
         ["Australia/Lord_Howe", "Australia/Adelaide"],
     ),
-    11: ("UTC+11 western Pacific", ["Pacific/Noumea", "Asia/Magadan", "Pacific/Bougainville"]),
+    11: ("UTC+11 Western Pacific", ["Pacific/Noumea", "Asia/Magadan", "Pacific/Bougainville"]),
     12: ("UTC+12 New Zealand / Fiji", ["Pacific/Auckland", "Pacific/Fiji"]),
-    12.75: ("UTC+12:45 Chatham Islands standard time", ["Pacific/Chatham"]),
+    12.75: ("UTC+12:45 Chatham Islands Standard Time", ["Pacific/Chatham"]),
     13: ("UTC+13 Samoa / Tonga", ["Pacific/Apia", "Pacific/Tongatapu"]),
-    13.75: ("UTC+13:45 Chatham Islands daylight time", ["Pacific/Chatham"]),
+    13.75: ("UTC+13:45 Chatham Islands Daylight Time", ["Pacific/Chatham"]),
     14: ("UTC+14 Line Islands", ["Pacific/Kiritimati"]),
 }
 
